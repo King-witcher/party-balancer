@@ -1,5 +1,6 @@
-import { Popover, PopoverContent, PopoverTrigger } from './popover'
-import { Button } from './button'
+import { Check, Plus } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
+import { matchesSearch } from '@/shared/utils'
 import {
   Command,
   CommandEmpty,
@@ -8,116 +9,91 @@ import {
   CommandItem,
   CommandList,
 } from './command'
-import { Check, ChevronsUpDown, Plus } from 'lucide-react'
-import { ComponentProps, useState } from 'react'
-import { twMerge } from 'tailwind-merge'
+import { Popover, PopoverContent, PopoverTrigger } from './popover'
 
 export type ComboboxOption = {
   id: string
+  /** Precisa ser único: também identifica a opção na busca. */
   label: string
+  detail?: ReactNode
 }
 
 interface Props {
   options: ComboboxOption[]
   value: string | null
-  onChange: (value: string | null) => void
-  onCreateOption?: (name: string) => void
+  onChange: (value: string) => void
+  onCreateOption: (name: string) => void
   placeholder?: string
-  className?: string
-  buttonProps?: ComponentProps<'button'>
+  /** Elemento que abre a lista. */
+  children: ReactNode
 }
 
 export function Combobox({
-  onChange,
   options,
   value,
+  onChange,
   onCreateOption,
-  buttonProps,
+  placeholder,
+  children,
 }: Props) {
   const [open, setOpen] = useState(false)
-  const [inputValue, setInputValue] = useState('')
+  const [search, setSearch] = useState('')
 
-  function handleChange(value: string | null) {
-    setOpen(false)
-    setInputValue('')
-    onChange(value)
+  function handleOpenChange(isOpen: boolean) {
+    setOpen(isOpen)
+    if (!isOpen) setSearch('')
   }
 
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key !== 'Enter') return
-    const trimmed = inputValue.trim()
-    if (!trimmed) return
-    const hasAnyMatch = options.some((o) =>
-      o.label.toLowerCase().includes(trimmed.toLowerCase())
-    )
-    if (!hasAnyMatch && onCreateOption) {
-      onCreateOption(trimmed)
-      setOpen(false)
-      setInputValue('')
-    }
-  }
+  const newName = search.trim()
+  const canCreate =
+    newName !== '' &&
+    !options.some((o) => o.label.toLowerCase() === newName.toLowerCase())
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          data-empty={!value}
-          size="lg"
-          className={twMerge(
-            'w-[270px] justify-between',
-            'data-[empty=true]:text-muted-foreground data-[empty=true]:font-normal'
-          )}
-          {...buttonProps}
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent className="w-72 p-0">
+        <Command
+          filter={(label, query) => (matchesSearch(label, query) ? 1 : 0)}
         >
-          {value
-            ? (options.find((option) => option.id === value)?.label ?? value)
-            : 'Digite um nome...'}
-          <ChevronsUpDown />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="p-0 w-[270px]">
-        <Command>
           <CommandInput
-            value={inputValue}
-            onValueChange={setInputValue}
-            onKeyDown={handleKeyDown}
+            value={search}
+            onValueChange={setSearch}
+            placeholder={placeholder}
           />
           <CommandList>
-            {inputValue.trim() &&
-              !options.some((o) =>
-                o.label.toLowerCase().includes(inputValue.trim().toLowerCase())
-              ) && (
-                <CommandItem
-                  value={`__create__${inputValue}`}
-                  onSelect={() => {
-                    if (onCreateOption) {
-                      onCreateOption(inputValue.trim())
-                      setOpen(false)
-                      setInputValue('')
-                    }
-                  }}
-                  className="text-muted-foreground"
-                >
-                  <Plus size={14} />
-                  Criar "{inputValue.trim()}"
-                </CommandItem>
-              )}
-            <CommandEmpty>Nenhum jogador encontrado.</CommandEmpty>
+            <CommandEmpty>Nenhum jogador disponível.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
-                  className={
-                    option.id === value ? 'bg-accent font-semibold' : ''
-                  }
                   key={option.id}
-                  onSelect={() => handleChange(option.id)}
+                  value={option.label}
+                  onSelect={() => {
+                    onChange(option.id)
+                    handleOpenChange(false)
+                  }}
                 >
-                  {option.label}
-                  {option.id === value && <Check className="ml-auto" />}
+                  <span className="truncate">{option.label}</span>
+                  {option.id === value && <Check className="text-hex-2" />}
+                  <span className="ml-auto">{option.detail}</span>
                 </CommandItem>
               ))}
             </CommandGroup>
+            {canCreate && (
+              <CommandGroup forceMount>
+                <CommandItem
+                  forceMount
+                  value={`criar:${newName}`}
+                  onSelect={() => {
+                    onCreateOption(newName)
+                    handleOpenChange(false)
+                  }}
+                >
+                  <Plus />
+                  <span className="truncate">Cadastrar "{newName}"</span>
+                </CommandItem>
+              </CommandGroup>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>

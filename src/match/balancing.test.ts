@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   disparity,
   emptyTeams,
+  firstEmptySlot,
   hardBalance,
   isFull,
   playersInTeams,
@@ -317,5 +318,21 @@ describe('softBalance', () => {
     ])
     const next = softBalance(fullTeams(), scoreOf, () => 0.9)
     expect(disparity(next.blue, next.red, scoreOf)).toBe(0)
+  })
+})
+
+describe('firstEmptySlot', () => {
+  it('preenche o azul antes do vermelho, na ordem das lanes', () => {
+    expect(firstEmptySlot(emptyTeams())).toEqual({ side: 'blue', index: 0 })
+
+    const teams = fullTeams()
+    teams.red[1] = null
+    expect(firstEmptySlot(teams)).toEqual({ side: 'red', index: 1 })
+    teams.blue[3] = null
+    expect(firstEmptySlot(teams)).toEqual({ side: 'blue', index: 3 })
+  })
+
+  it('devolve null com os times completos', () => {
+    expect(firstEmptySlot(fullTeams())).toBeNull()
   })
 })

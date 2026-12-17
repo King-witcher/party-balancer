@@ -39,6 +39,15 @@ export function playersInTeams(teams: Teams): PlayerId[] {
   return [...teams.blue, ...teams.red].filter((id) => id !== null)
 }
 
+/** Próximo slot vago: preenche o lado azul inteiro antes do vermelho. */
+export function firstEmptySlot(teams: Teams): SlotRef | null {
+  for (const side of SIDES) {
+    const index = teams[side].indexOf(null)
+    if (index !== -1) return { side, index }
+  }
+  return null
+}
+
 /**
  * Coloca `id` no slot. Um jogador nunca fica em dois slots: se ele já
  * estava escalado em outro lugar, sai de lá.

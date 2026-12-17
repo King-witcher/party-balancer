@@ -1,18 +1,6 @@
+import type { ComponentProps } from 'react'
 import { cn } from '@/shared/utils'
-import { ComponentProps } from 'react'
 
-export type Props = ComponentProps<'div'>
-
-export function Panel({ className, children, ...rest }: Props) {
-  return (
-    <div
-      className={cn(
-        'p-4 rounded-xl border border-border bg-card shadow-md',
-        className
-      )}
-      {...rest}
-    >
-      {children}
-    </div>
-  )
+export function Panel({ className, ...rest }: ComponentProps<'div'>) {
+  return <div className={cn('hex-frame p-6', className)} {...rest} />
 }

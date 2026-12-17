@@ -23,6 +23,7 @@ function player(id: string, power: number, kFactor = 100): Player {
     name: id.toUpperCase(),
     rating: { power, kFactor },
     date: OLD_DATE,
+    createdAt: OLD_DATE,
   }
 }
 
@@ -98,6 +99,7 @@ describe('normalizeRatings', () => {
       id: 'a',
       name: 'A',
       date: OLD_DATE,
+      createdAt: OLD_DATE,
       rating: { kFactor: 60 },
     })
     // Não muta a entrada

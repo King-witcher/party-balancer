@@ -110,8 +110,16 @@ describe('createAppStore', () => {
         name: 'Ana',
         rating: { power: 1500, kFactor: 100 },
         date: NOW,
+        createdAt: NOW,
       })
       expect(store.getState().players).toEqual({ 'id-1': player })
+    })
+
+    it('sorteia outro id quando o gerado já pertence a alguém', () => {
+      const ids = ['abc123', 'abc123', 'xyz789']
+      const store = createStore({ generateId: () => ids.shift() as string })
+      expect(store.getState().createPlayer('Ana').id).toBe('abc123')
+      expect(store.getState().createPlayer('Bia').id).toBe('xyz789')
     })
 
     it('rejeita nome repetido sem diferenciar maiúsculas', () => {
@@ -189,11 +197,23 @@ describe('createAppStore', () => {
         name: 'Ana',
         rating: { power: 1600, kFactor: 50 },
         date,
+        createdAt: NOW,
       })
     })
   })
 
-  describe('deletePlayer', () => {
+  describe('deletePlayers', () => {
+    it('exclui vários de uma vez e ignora ids desconhecidos', () => {
+      const store = createStore()
+      const [first, second, ...rest] = fillTeams(store)
+
+      store.getState().deletePlayers([first.id, second.id, 'nope'])
+
+      const state = store.getState()
+      expect(Object.keys(state.players)).toEqual(rest.map((p) => p.id))
+      expect(playersInTeams(state.teams)).toEqual(rest.map((p) => p.id))
+    })
+
     it('tira o jogador dos times e limpa a seleção', () => {
       const store = createStore()
       const ana = store.getState().createPlayer('Ana')
@@ -202,7 +222,7 @@ describe('createAppStore', () => {
       store.getState().setSlot({ side: 'red', index: 0 }, bia.id)
       store.getState().selectPlayer(ana.id)
 
-      store.getState().deletePlayer(ana.id)
+      store.getState().deletePlayers([ana.id])
 
       const state = store.getState()
       expect(Object.keys(state.players)).toEqual([bia.id])
@@ -215,7 +235,7 @@ describe('createAppStore', () => {
       const ana = store.getState().createPlayer('Ana')
       const bia = store.getState().createPlayer('Bia')
       store.getState().selectPlayer(bia.id)
-      store.getState().deletePlayer(ana.id)
+      store.getState().deletePlayers([ana.id])
       expect(store.getState().selectedPlayerId).toBe(bia.id)
     })
   })
@@ -231,6 +251,7 @@ describe('createAppStore', () => {
         name: 'Novo',
         rating: { power: 1500, kFactor: 100 },
         date: NOW,
+        createdAt: NOW,
       }
       store.getState().replacePlayers([second, novo])
 
@@ -326,6 +347,14 @@ describe('createAppStore', () => {
       )
     })
 
+    it('clearTeams esvazia os times sem excluir jogadores', () => {
+      const store = createStore()
+      fillTeams(store)
+      store.getState().clearTeams()
+      expect(playersInTeams(store.getState().teams)).toEqual([])
+      expect(Object.keys(store.getState().players)).toHaveLength(10)
+    })
+
     it('swapSlots e shuffle mantêm os jogadores escalados', () => {
       const store = createStore()
       const players = fillTeams(store)
@@ -373,7 +402,7 @@ describe('createAppStore', () => {
       const store = createStore({ persistence: persistence(storage) })
       const ana = store.getState().createPlayer('Ana')
       store.getState().createPlayer('Bia')
-      store.getState().deletePlayer(ana.id)
+      store.getState().deletePlayers([ana.id])
 
       const reloaded = createStore({ persistence: persistence(storage) })
       expect(

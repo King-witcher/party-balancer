@@ -27,7 +27,7 @@ describe('VersionedSerializer', () => {
     vi.useRealTimers()
   })
 
-  describe('v4 (formato atual)', () => {
+  describe('v5 (formato atual)', () => {
     it('ida e volta preserva ids, nomes, ratings (2 casas) e o dia', () => {
       const serializer = createSerializer()
       const players: Player[] = [
@@ -36,12 +36,14 @@ describe('VersionedSerializer', () => {
           name: 'Ana',
           rating: { power: 1523.456, kFactor: 93.4 },
           date: new Date(2026, 5, 15, 14, 30),
+          createdAt: new Date(2026, 3, 2, 9),
         },
         {
           id: 'def',
           name: 'Bruno da Silva',
           rating: { power: 1477.004, kFactor: 40 },
           date: new Date(2026, 2, 1, 0, 0),
+          createdAt: null,
         },
       ]
 
@@ -53,9 +55,11 @@ describe('VersionedSerializer', () => {
       ])
       sameDay(restored[0].date, players[0].date)
       sameDay(restored[1].date, players[1].date)
+      sameDay(restored[0].createdAt as Date, new Date(2026, 3, 2))
+      expect(restored[1].createdAt).toBeNull()
     })
 
-    it('grava no formato {v: 4, d: [[id, nome, power, k, dia]]}', () => {
+    it('grava no formato {v: 5, d: [[id, nome, power, k, dia, cadastro]]}', () => {
       const serializer = createSerializer()
       const json = serializer.serialize([
         {
@@ -63,11 +67,12 @@ describe('VersionedSerializer', () => {
           name: 'Xis',
           rating: { power: 1500, kFactor: 100 },
           date: new Date(2026, 2, 3, 12),
+          createdAt: new Date(2026, 2, 2, 12),
         },
       ])
       expect(JSON.parse(json)).toEqual({
-        v: 4,
-        d: [['x', 'Xis', 1500, 100, 2]],
+        v: 5,
+        d: [['x', 'Xis', 1500, 100, 2, 1]],
       })
     })
 
@@ -76,7 +81,13 @@ describe('VersionedSerializer', () => {
       const date = new Date(2025, 11, 25, 18)
       const [restored] = serializer.deserialize(
         serializer.serialize([
-          { id: 'a', name: 'A', rating: { power: 1, kFactor: 1 }, date },
+          {
+            id: 'a',
+            name: 'A',
+            rating: { power: 1, kFactor: 1 },
+            date,
+            createdAt: date,
+          },
         ])
       )
       sameDay(restored.date, date)
@@ -91,6 +102,7 @@ describe('VersionedSerializer', () => {
             name: 'A',
             rating: { power: 1500, kFactor: 43.56 },
             date: new Date(2026, 3, 1),
+            createdAt: null,
           },
         ])
       )
@@ -108,8 +120,20 @@ describe('VersionedSerializer', () => {
       })
       const date = new Date(2026, 3, 1)
       let players: Player[] = [
-        { id: 'a', name: 'A', rating: { power: 1500, kFactor: 44 }, date },
-        { id: 'b', name: 'B', rating: { power: 1500, kFactor: 44 }, date },
+        {
+          id: 'a',
+          name: 'A',
+          rating: { power: 1500, kFactor: 44 },
+          date,
+          createdAt: null,
+        },
+        {
+          id: 'b',
+          name: 'B',
+          rating: { power: 1500, kFactor: 44 },
+          date,
+          createdAt: null,
+        },
       ]
       for (let i = 0; i < 10; i++) {
         players = applyMatchResult(system, [players[0]], [players[1]], date)
@@ -137,12 +161,14 @@ describe('VersionedSerializer', () => {
           name: 'Ana',
           rating: { power: 1600, kFactor: 50 },
           date: new Date(2026, 4, 20, 10),
+          createdAt: null,
         },
         {
           id: 'gen-2',
           name: 'Beto',
           rating: { power: 1400, kFactor: 100 },
           date: new Date(2026, 4, 20, 10),
+          createdAt: null,
         },
       ])
     })
@@ -174,14 +200,29 @@ describe('VersionedSerializer', () => {
           name: 'Ana',
           rating: { power: 1600, kFactor: 50 },
           date: new Date(2026, 4, 20, 10),
+          createdAt: null,
         },
         {
           id: 'gen-2',
           name: 'Beto',
           rating: { power: 1400, kFactor: 100 },
           date: new Date(2026, 4, 20, 10),
+          createdAt: null,
         },
       ])
+    })
+
+    it('lê a v4 ({v: 4, d: [[id, nome, power, k, dia]]}) sem data de cadastro', () => {
+      const [player] = createSerializer().deserialize(
+        '{"v":4,"d":[["abc","Ana",1523.46,93.4,10]]}'
+      )
+      expect(player).toMatchObject({
+        id: 'abc',
+        name: 'Ana',
+        rating: { power: 1523.46, kFactor: 93.4 },
+        createdAt: null,
+      })
+      sameDay(player.date, new Date(2026, 2, 11))
     })
 
     it('lê a v3 ({v: 3, d: [[nome, score, k, dia]]})', () => {
@@ -206,7 +247,7 @@ describe('VersionedSerializer', () => {
 
   it('lança erro com dados desconhecidos', () => {
     const serializer = createSerializer()
-    expect(() => serializer.deserialize('{"v":5,"d":[]}')).toThrow()
+    expect(() => serializer.deserialize('{"v":6,"d":[]}')).toThrow()
     expect(() => serializer.deserialize('[1, 2, 3]')).toThrow()
     expect(() => serializer.deserialize('"texto"')).toThrow()
     expect(() => serializer.deserialize('não é json')).toThrow()
@@ -242,7 +283,13 @@ describe('VersionedSerializer', () => {
       const date = new Date(2026, 5, 15, 12)
       const [restored] = serializer.deserialize(
         serializer.serialize([
-          { id: 'a', name: 'A', rating: { power: 1, kFactor: 1 }, date },
+          {
+            id: 'a',
+            name: 'A',
+            rating: { power: 1, kFactor: 1 },
+            date,
+            createdAt: date,
+          },
         ])
       )
       sameDay(restored.date, date)

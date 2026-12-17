@@ -17,7 +17,9 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import { useLocalStorage } from '@/shared/use-local-storage'
+import { errorMessage } from '@/shared/utils'
 import { SIDES, type Side } from './balancing'
+import { SIDE_LABEL } from './sides'
 
 const OPENAI_KEY_STORAGE = 'openai-api-key'
 
@@ -68,7 +70,7 @@ export function AiTeamBuilder() {
       const result = await extractTeams(apiKey, text)
 
       if ('error' in result) {
-        toast.error(result.error, { closeButton: true })
+        toast.error(result.error)
         return
       }
 
@@ -78,11 +80,7 @@ export function AiTeamBuilder() {
       })
     } catch (error) {
       console.error(error)
-      const message =
-        error instanceof Error ? error.message : 'Erro desconhecido.'
-      toast.error(`Falha ao estruturar times: ${message}`, {
-        closeButton: true,
-      })
+      toast.error(`Falha ao extrair os times: ${errorMessage(error)}`)
     } finally {
       setLoading(false)
     }
@@ -104,9 +102,7 @@ export function AiTeamBuilder() {
     try {
       ids = { blue: preview.blue.map(toId), red: preview.red.map(toId) }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error), {
-        closeButton: true,
-      })
+      toast.error(errorMessage(error))
       return
     }
 
@@ -117,8 +113,7 @@ export function AiTeamBuilder() {
     toast.success(
       newCount > 0
         ? `Times montados! ${newCount} novo(s) jogador(es) criado(s).`
-        : 'Times montados com IA!',
-      { closeButton: true }
+        : 'Times montados com IA!'
     )
     handleOpenChange(false)
   }
@@ -128,20 +123,16 @@ export function AiTeamBuilder() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          size="sm"
-          className="bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-700 hover:to-violet-700 text-white"
-        >
-          <Sparkles size={16} />
+        <Button variant="ghost" className="px-3">
+          <Sparkles />
           Extrair com IA
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Extrair times com IA</DialogTitle>
           <DialogDescription>
-            Cole um texto descrevendo os dois times (5v5) e a IA vai
-            estruturá-los para você.
+            Cole um texto com os dois times de 5 e a IA monta a escalação.
           </DialogDescription>
         </DialogHeader>
 
@@ -156,12 +147,12 @@ export function AiTeamBuilder() {
                       <button
                         type="button"
                         aria-label="Mais informações sobre a chave da API"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        className="text-mist hover:text-gold-1"
                       >
                         <Info size={14} />
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">
+                    <TooltipContent className="break-words">
                       <p className="leading-relaxed">
                         Gere suas chaves em{' '}
                         <a
@@ -195,12 +186,12 @@ export function AiTeamBuilder() {
                   onChange={(e) => setApiKey(e.target.value)}
                   autoComplete="off"
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-mist text-sm">
                   A chave fica salva apenas no seu navegador (localStorage).
                 </p>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 text-mist text-sm">
                 <span>Chave da API OpenAI configurada.</span>
                 <Button
                   type="button"
@@ -222,12 +213,12 @@ export function AiTeamBuilder() {
                     <button
                       type="button"
                       aria-label="Mais informações sobre o texto"
-                      className="text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-mist hover:text-gold-1"
                     >
                       <Info size={14} />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">
+                  <TooltipContent>
                     <p className="leading-relaxed">
                       Qualquer texto que expresse a formação dos dois times —
                       desde que contenha os nicknames exatos dos jogadores e não
@@ -244,7 +235,7 @@ export function AiTeamBuilder() {
                   'Ex.:\nTime 1: Fulano, Ciclano, Beltrano, Sicrano, Joãozinho\nTime 2: Maria, Ana, Luiza, Carla, Fernanda'
                 }
                 rows={8}
-                className="border-input dark:bg-input/30 px-3 py-2 rounded-md border bg-transparent text-sm shadow-xs placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none resize-y"
+                className="hex-field resize-y px-3 py-2 text-[15px]"
               />
             </div>
           </div>
@@ -252,27 +243,16 @@ export function AiTeamBuilder() {
 
         {preview && (
           <div className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">
-              Revise os jogadores antes de aplicar:
-            </p>
+            <p className="text-mist">Revise os jogadores antes de aplicar:</p>
             <div className="grid grid-cols-2 gap-4">
-              <PreviewColumn
-                label="Ordem"
-                colorClass="text-blue-400"
-                players={preview.blue}
-              />
-              <PreviewColumn
-                label="Caos"
-                colorClass="text-red-400"
-                players={preview.red}
-              />
+              {SIDES.map((side) => (
+                <PreviewColumn key={side} side={side} players={preview[side]} />
+              ))}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Jogadores marcados como{' '}
-              <span className="text-emerald-400 font-medium">Novo</span> serão
-              criados na base com a pontuação inicial. Os marcados como{' '}
-              <span className="text-foreground font-medium">Existente</span>{' '}
-              serão reutilizados.
+            <p className="text-mist text-sm">
+              Quem está marcado como{' '}
+              <span className="font-semibold text-hex-2">Novo</span> será
+              cadastrado com o Elo inicial. Os outros já estão na base.
             </p>
           </div>
         )}
@@ -280,6 +260,7 @@ export function AiTeamBuilder() {
         <DialogFooter>
           {!preview ? (
             <Button
+              variant="primary"
               onClick={handleStructure}
               disabled={loading || !apiKey.trim() || !text.trim()}
             >
@@ -291,7 +272,9 @@ export function AiTeamBuilder() {
               <Button variant="ghost" onClick={() => setPreview(null)}>
                 Voltar
               </Button>
-              <Button onClick={handleConfirm}>Confirmar e montar</Button>
+              <Button variant="primary" onClick={handleConfirm}>
+                Montar times
+              </Button>
             </>
           )}
         </DialogFooter>
@@ -301,45 +284,40 @@ export function AiTeamBuilder() {
 }
 
 function PreviewColumn({
-  label,
-  colorClass,
+  side,
   players,
 }: {
-  label: string
-  colorClass: string
+  side: Side
   players: ResolvedPlayer[]
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <h4
-        className={`font-bold uppercase text-sm tracking-wider ${colorClass}`}
-      >
-        {label}
-      </h4>
+    <div
+      data-side={side}
+      className="flex min-w-0 flex-col gap-2 border border-gold-6 bg-linear-to-b from-side/15 to-70% to-transparent p-3"
+    >
+      <h3 className="font-bold font-display text-side uppercase tracking-wide">
+        {SIDE_LABEL[side]}
+      </h3>
       <ul className="flex flex-col gap-1.5">
         {players.map((p, i) => (
           <li
             // biome-ignore lint/suspicious/noArrayIndexKey: stable order from preview
-            key={`${label}-${i}`}
-            className="flex items-center justify-between gap-2 text-sm"
+            key={i}
+            className="flex items-baseline justify-between gap-2"
           >
-            <span className="flex flex-col leading-tight">
-              <span>{p.resolvedName}</span>
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate text-gold-1">{p.resolvedName}</span>
               {p.rawName !== p.resolvedName && (
-                <span className="text-[10px] text-muted-foreground">
-                  do texto: {p.rawName}
+                <span className="truncate text-mist text-xs">
+                  no texto: {p.rawName}
                 </span>
               )}
             </span>
-            <span
-              className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0 ${
-                p.isNew
-                  ? 'bg-emerald-500/20 text-emerald-400'
-                  : 'bg-muted text-muted-foreground'
-              }`}
-            >
-              {p.isNew ? 'Novo' : 'Existente'}
-            </span>
+            {p.isNew && (
+              <span className="shrink-0 font-semibold text-hex-2 text-sm">
+                Novo
+              </span>
+            )}
           </li>
         ))}
       </ul>

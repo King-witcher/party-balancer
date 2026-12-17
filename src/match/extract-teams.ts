@@ -32,7 +32,7 @@ Extraia os nicknames dos jogadores EXATAMENTE como aparecem no texto - não norm
 
 Não devem haver nicks repetidos entre os times.
 
-Em caso de erro, expliqeu o motivo`
+Em caso de erro, explique o motivo`
 
 export type ExtractedTeams = { blue: string[]; red: string[] }
 
@@ -82,7 +82,7 @@ export async function extractTeams(
     parsed.redTeam.length !== TEAM_SIZE
   ) {
     return {
-      error: `A IA retornou ${parsed.blueTeam.length} jogadores no time Ordem e ${parsed.redTeam.length} no time Caos. São necessários exatamente 5 em cada.`,
+      error: `A IA retornou ${parsed.blueTeam.length} jogadores no lado azul e ${parsed.redTeam.length} no lado vermelho. São necessários exatamente 5 em cada.`,
     }
   }
 

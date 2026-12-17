@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { isFull, playersInTeams } from '@/match/balancing'
+import { isFull, playersInTeams, type Side } from '@/match/balancing'
 import type { Player, PlayerId } from '@/players/player'
 import { storageSerializer } from '@/players/serialization'
 import { ratingSystem } from '@/rating'
@@ -34,12 +34,13 @@ export function useAppActions() {
     useShallow((s) => ({
       createPlayer: s.createPlayer,
       updatePlayer: s.updatePlayer,
-      deletePlayer: s.deletePlayer,
+      deletePlayers: s.deletePlayers,
       replacePlayers: s.replacePlayers,
       normalizeRatings: s.normalizeRatings,
       recordResult: s.recordResult,
       setSlot: s.setSlot,
       swapSlots: s.swapSlots,
+      clearTeams: s.clearTeams,
       balance: s.balance,
       shuffle: s.shuffle,
       selectPlayer: s.selectPlayer,
@@ -68,4 +69,14 @@ export function useSelectedPlayerIds(): PlayerId[] {
 
 export function useIsFull(): boolean {
   return useAppStore((s) => isFull(s.teams))
+}
+
+/** Jogadores de um time, na ordem das lanes; `null` nos slots vagos. */
+export function useTeamPlayers(side: Side): (Player | null)[] {
+  const team = useAppStore((s) => s.teams[side])
+  const players = useAppStore((s) => s.players)
+  return useMemo(
+    () => team.map((id) => (id === null ? null : (players[id] ?? null))),
+    [team, players]
+  )
 }

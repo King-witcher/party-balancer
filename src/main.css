@@ -1,13 +1,60 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@fontsource-variable/cinzel";
+@import "@fontsource-variable/source-sans-3";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Identidade visual: linguagem "hextech" do cliente do League of Legends.
+ * O app só tem tema escuro. Dourado é estrutura e texto; turquesa é ação e
+ * foco; azul e vermelho são exclusivos dos dois times.
+ */
+@theme {
+  --color-gold-1: #f0e6d2;
+  --color-gold-2: #cdbe91;
+  --color-gold-3: #c8aa6e;
+  --color-gold-4: #c89b3c;
+  --color-gold-5: #785a28;
+  --color-gold-6: #463714;
+  --color-gold-7: #32281e;
+
+  --color-hex-1: #cdfafa;
+  --color-hex-2: #0ac8b9;
+  --color-hex-3: #0397ab;
+  --color-hex-4: #005a82;
+  --color-hex-5: #0a323c;
+
+  --color-ink-1: #010a13;
+  --color-ink-2: #06121f;
+  --color-ink-3: #0a1428;
+  --color-ink-4: #1e2328;
+  --color-ink-5: #3c3c41;
+
+  --color-mist: #a09b8c;
+
+  --color-side-blue: #4aa8f0;
+  --color-side-red: #f0505f;
+
+  /* Faixas de Elo, nas cores dos elos do jogo */
+  --color-tier-master: #cf7bff;
+  --color-tier-diamond: #8da2ff;
+  --color-tier-emerald: #2fca8c;
+  --color-tier-gold: #cdbe91;
+  --color-tier-bronze: #b9806a;
+
+  --font-display: "Cinzel Variable", "Times New Roman", serif;
+  --font-sans: "Source Sans 3 Variable", "Segoe UI", sans-serif;
+}
+
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Cor do time do contexto; definida por `data-side` em um ancestral */
+  --color-side: var(--side);
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -26,95 +73,280 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
+  color-scheme: dark;
 
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --background: var(--color-ink-1);
+  --foreground: var(--color-gold-1);
+  --card: var(--color-ink-2);
+  --card-foreground: var(--color-gold-1);
+  --popover: var(--color-ink-1);
+  --popover-foreground: var(--color-gold-1);
+  --primary: var(--color-gold-4);
+  --primary-foreground: var(--color-ink-1);
+  --secondary: var(--color-ink-4);
+  --secondary-foreground: var(--color-gold-1);
+  --muted: var(--color-ink-4);
+  --muted-foreground: var(--color-mist);
+  --accent: var(--color-ink-4);
+  --accent-foreground: var(--color-gold-1);
+  --destructive: var(--color-side-red);
+  --border: var(--color-gold-6);
+  --input: var(--color-gold-5);
+  --ring: var(--color-hex-2);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-gold-5) transparent;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"],
+  label:has(input[type="checkbox"]) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--color-gold-5);
+    color: var(--color-gold-1);
+  }
+  [data-side="blue"] {
+    --side: var(--color-side-blue);
+  }
+  [data-side="red"] {
+    --side: var(--color-side-red);
+  }
+}
+
+@layer components {
+  /* Fundo da página: brilho turquesa no topo sobre o preto hextech */
+  .hex-backdrop {
+    background: radial-gradient(
+        70rem 28rem at 50% -8rem,
+        rgb(10 50 60 / 0.85),
+        transparent 70%
+      ), linear-gradient(var(--color-ink-3), var(--color-ink-1) 60%);
+    background-attachment: fixed;
+  }
+
+  /* Moldura dourada em degradê de diálogos e popovers */
+  .hex-frame {
+    border: 2px solid transparent;
+    background: linear-gradient(var(--color-ink-1), var(--color-ink-1))
+      padding-box,
+      linear-gradient(
+        var(--color-gold-4),
+        var(--color-gold-5) 35%,
+        var(--color-gold-6)
+      )
+      border-box;
+    box-shadow: 0 0 0 1px rgb(1 10 19 / 0.6), 0 12px 40px rgb(0 0 0 / 0.65);
+  }
+
+  /* Botão do cliente: borda em degradê, miolo escuro, serifada em caixa alta */
+  .btn-hex {
+    --line-from: var(--color-gold-3);
+    --line-to: var(--color-gold-5);
+    --fill-from: var(--color-ink-4);
+    --fill-to: var(--color-ink-4);
+    --glow: transparent;
+    border: 2px solid transparent;
+    background: linear-gradient(var(--fill-from), var(--fill-to)) padding-box,
+      linear-gradient(var(--line-from), var(--line-to)) border-box;
+    box-shadow: 0 0 14px var(--glow);
+    color: var(--color-gold-2);
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: color 150ms, box-shadow 150ms;
+  }
+  .btn-hex:hover {
+    --line-from: var(--color-gold-1);
+    --line-to: var(--color-gold-4);
+    --fill-to: #3a3322;
+    --glow: rgb(200 155 60 / 0.3);
+    color: var(--color-gold-1);
+  }
+  .btn-hex:active {
+    --line-from: var(--color-gold-5);
+    --line-to: var(--color-gold-6);
+    --glow: transparent;
+    color: var(--color-gold-3);
+  }
+  .btn-hex-teal {
+    --line-from: var(--color-hex-2);
+    --line-to: var(--color-hex-4);
+    --fill-from: #0b2a36;
+    --fill-to: #071a26;
+    color: var(--color-hex-1);
+  }
+  .btn-hex-teal:hover {
+    --line-from: var(--color-hex-1);
+    --line-to: var(--color-hex-2);
+    --fill-from: #0c4450;
+    --fill-to: #0a2c3a;
+    --glow: rgb(10 200 185 / 0.4);
+    color: #fff;
+  }
+  .btn-hex-teal:active {
+    --line-from: var(--color-hex-4);
+    --line-to: var(--color-hex-5);
+    color: var(--color-hex-2);
+  }
+  .btn-hex-red {
+    --line-from: #e0566a;
+    --line-to: #7a1a28;
+    --fill-from: #2a1018;
+    --fill-to: #1a0a10;
+    color: #ffc9cd;
+  }
+  .btn-hex-red:hover {
+    --line-from: #ffb3ba;
+    --line-to: #c8394b;
+    --fill-from: #4a1620;
+    --fill-to: #2c0d15;
+    --glow: rgb(240 80 95 / 0.35);
+    color: #fff;
+  }
+  .btn-hex-red:active {
+    --line-from: #7a1a28;
+    --line-to: #4a1018;
+    color: #f0919b;
+  }
+  .btn-hex:disabled {
+    --line-from: var(--color-ink-5);
+    --line-to: var(--color-ink-5);
+    --fill-from: var(--color-ink-4);
+    --fill-to: var(--color-ink-4);
+    --glow: transparent;
+    color: #77736a;
+  }
+
+  /*
+   * Ação principal da partida, com as pontas do botão de confirmar da seleção
+   * de campeões. O recorte esconderia borda e outline, então a borda é o fundo
+   * do elemento e o foco a clareia.
+   */
+  .btn-lock {
+    --cut: 18px;
+    position: relative;
+    isolation: isolate;
+    clip-path: polygon(
+      var(--cut) 0,
+      calc(100% - var(--cut)) 0,
+      100% 50%,
+      calc(100% - var(--cut)) 100%,
+      var(--cut) 100%,
+      0 50%
+    );
+    border: 0;
+    background: linear-gradient(var(--line-from), var(--line-to));
+  }
+  .btn-lock::before {
+    content: "";
+    position: absolute;
+    inset: 2px 3px;
+    z-index: -1;
+    clip-path: inherit;
+    background: linear-gradient(var(--fill-from), var(--fill-to));
+  }
+  .btn-lock:focus-visible {
+    --line-from: #fff;
+    --line-to: #fff;
+  }
+
+  /* Campo de texto: preto com borda dourada que acende no foco */
+  .hex-field {
+    border: 1px solid var(--color-gold-5);
+    background: rgb(0 0 0 / 0.55);
+    color: var(--color-gold-1);
+    outline: none;
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .hex-field::placeholder {
+    color: #8a8577;
+  }
+  .hex-field:hover:not(:disabled) {
+    border-color: var(--color-gold-4);
+  }
+  /* focus-within cobre também o campo de busca, que envolve o input */
+  .hex-field:focus-within {
+    border-color: var(--color-gold-3);
+    box-shadow: 0 0 0 1px var(--color-gold-4), 0 0 12px rgb(200 155 60 / 0.25);
+  }
+  .hex-field[aria-invalid="true"] {
+    border-color: var(--color-side-red);
+  }
+
+  .hex-checkbox {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid var(--color-gold-5);
+    background: rgb(0 0 0 / 0.55);
+    transition: border-color 150ms;
+  }
+  .hex-checkbox:hover {
+    border-color: var(--color-gold-2);
+  }
+  .hex-checkbox::before {
+    content: "";
+    width: 0.625rem;
+    height: 0.625rem;
+    background: var(--color-gold-3);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    transform: scale(0);
+    transition: transform 120ms;
+  }
+  .hex-checkbox:checked {
+    border-color: var(--color-gold-3);
+  }
+  .hex-checkbox:checked::before {
+    transform: scale(1);
+  }
+  .hex-checkbox:indeterminate::before {
+    clip-path: inset(40% 0);
+    transform: scale(1);
+  }
+
+  /* Vez de escolher: o próximo slot a ser preenchido pulsa na cor do time */
+  .slot-next {
+    animation: slot-next 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes slot-next {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--side) 45%, transparent);
+  }
+  50% {
+    box-shadow: inset 0 0 0 1px var(--side), inset 0 0 24px
+      color-mix(in oklab, var(--side) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

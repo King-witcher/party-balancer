@@ -28,6 +28,7 @@ import {
   type PlayerId,
   type PlayersMap,
 } from '@/players/player'
+import { randomPlayerId, uniquePlayerId } from '@/players/player-id'
 
 export type AppState = {
   players: PlayersMap
@@ -36,14 +37,16 @@ export type AppState = {
   selectedPlayerId: PlayerId | null
 }
 
-export type PlayerChanges = Partial<Pick<Player, 'name' | 'rating' | 'date'>>
+export type PlayerChanges = Partial<
+  Pick<Player, 'name' | 'rating' | 'date' | 'createdAt'>
+>
 
 export type AppActions = {
   /** Cria um jogador com o rating inicial. Lança erro se o nome já existir. */
   createPlayer(name: string): Player
   /** Lança erro se o novo nome pertencer a outro jogador. */
   updatePlayer(id: PlayerId, changes: PlayerChanges): void
-  deletePlayer(id: PlayerId): void
+  deletePlayers(ids: PlayerId[]): void
   /** Substitui todos os jogadores (importar, limpar). */
   replacePlayers(players: Player[]): void
   /** Desloca as pontuações para a média voltar ao valor inicial. Devolve a diferença aplicada. */
@@ -53,6 +56,7 @@ export type AppActions = {
 
   setSlot(slot: SlotRef, id: Slot): void
   swapSlots(a: SlotRef, b: SlotRef): void
+  clearTeams(): void
   balance(mode: 'soft' | 'hard'): void
   shuffle(): void
 
@@ -143,7 +147,7 @@ function createPlayersStorage({
 
 export function createAppStore({
   ratingSystem,
-  generateId = () => crypto.randomUUID(),
+  generateId = randomPlayerId,
   random = Math.random,
   now = () => new Date(),
   persistence,
@@ -182,11 +186,13 @@ export function createAppStore({
         if (!trimmed) throw new Error('O nome é obrigatório.')
         assertNameAvailable(trimmed)
 
+        const createdAt = now()
         const player: Player = {
-          id: generateId(),
+          id: uniquePlayerId((id) => id in get().players, generateId),
           name: trimmed,
           rating: ratingSystem.getInitialRating() as Rating,
-          date: now(),
+          date: createdAt,
+          createdAt,
         }
         set((state) => ({
           players: { ...state.players, [player.id]: player },
@@ -207,9 +213,11 @@ export function createAppStore({
         }))
       },
 
-      deletePlayer(id) {
-        const { [id]: _, ...rest } = get().players
-        setPlayers(rest)
+      deletePlayers(ids) {
+        const removed = new Set(ids)
+        setPlayers(
+          toMap(Object.values(get().players).filter((p) => !removed.has(p.id)))
+        )
       },
 
       replacePlayers(players) {
@@ -252,6 +260,10 @@ export function createAppStore({
 
       swapSlots(a, b) {
         set((state) => ({ teams: swapSlots(state.teams, a, b) }))
+      },
+
+      clearTeams() {
+        set({ teams: emptyTeams() })
       },
 
       balance(mode) {

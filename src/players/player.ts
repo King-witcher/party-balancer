@@ -9,10 +9,12 @@ export const ratingSchema = z.object({
 export const playerSchema = z.object({
   /** Identificador estável: o nome pode mudar sem afetar times e seleção. */
   id: z.string().min(1),
-  name: z.string().trim().min(1, 'Name is required'),
+  name: z.string().trim().min(1, 'O nome é obrigatório.'),
   rating: ratingSchema,
-  /** Data da última atualização do rating. */
+  /** Última atividade: cadastro ou última partida registrada. */
   date: z.date(),
+  /** `null` para quem foi cadastrado antes de esta data ser gravada. */
+  createdAt: z.date().nullable(),
 })
 
 export type Player = z.infer<typeof playerSchema>

@@ -1,5 +1,8 @@
-/** Abre o seletor de arquivos e devolve o conteúdo do arquivo escolhido. */
-export function pickFile(accept: string): Promise<string> {
+/**
+ * Abre o seletor de arquivos e devolve o conteúdo do arquivo escolhido, ou
+ * `null` se a pessoa fechou o seletor sem escolher.
+ */
+export function pickFile(accept: string): Promise<string | null> {
   const input = document.createElement('input')
   input.type = 'file'
   input.accept = accept
@@ -9,7 +12,7 @@ export function pickFile(accept: string): Promise<string> {
     input.onchange = async () => {
       const file = input.files?.[0]
       if (!file) {
-        reject(new Error('Nenhum arquivo selecionado'))
+        resolve(null)
         return
       }
       try {
@@ -21,7 +24,7 @@ export function pickFile(accept: string): Promise<string> {
 
     // Fechar o seletor sem escolher arquivo dispara "cancel", não "abort"
     input.addEventListener('cancel', () => {
-      reject(new Error('Nenhum arquivo selecionado'))
+      resolve(null)
     })
 
     document.body.appendChild(input)
