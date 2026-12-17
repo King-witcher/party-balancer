@@ -54,7 +54,10 @@ const v4Schema = z.object({
 
 type SerializedV4 = z.infer<typeof v4Schema>
 
-const EPOCH = new Date(2026, 2, 1)
+// Datas são gravadas como número de dias desde 01/03/2026. A conta é feita em
+// UTC sobre o dia do calendário local, para o horário de verão (dias de 23h ou
+// 25h) não deslocar a data em um dia.
+const EPOCH_UTC = Date.UTC(2026, 2, 1)
 const ONE_DAY = 24 * 60 * 60 * 1000
 
 function roundTo2(value: number): number {
@@ -140,11 +143,14 @@ export class VersionedSerializer implements ISerializer<Player[]> {
     return { id: this.generateId(), name, rating: { power, kFactor }, date }
   }
 
+  /** Meia-noite local do dia `day`. */
   private toDate(day: number): Date {
-    return new Date(EPOCH.getTime() + day * ONE_DAY)
+    const utc = new Date(EPOCH_UTC + day * ONE_DAY)
+    return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate())
   }
 
   private toDay(date: Date): number {
-    return Math.floor((date.getTime() - EPOCH.getTime()) / ONE_DAY)
+    const utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+    return Math.round((utc - EPOCH_UTC) / ONE_DAY)
   }
 }

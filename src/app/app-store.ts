@@ -66,7 +66,11 @@ export type PersistenceOptions = {
   key: string
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   serializer: ISerializer<Player[]>
-  /** Chamado quando os dados salvos estão ilegíveis e foram movidos para `backupKey`. */
+  /**
+   * Chamado quando os dados salvos estão ilegíveis. Eles foram movidos para
+   * `backupKey`; se ela for `null`, a cópia falhou, os dados ficaram onde
+   * estavam e nada será gravado nesta sessão.
+   */
   onCorruptData?: (backupKey: string | null, error: unknown) => void
 }
 
@@ -99,6 +103,10 @@ function createPlayersStorage({
   serializer,
   onCorruptData,
 }: PersistenceOptions): PersistStorage<PersistedState> {
+  // Ligado quando os dados ilegíveis não puderam ser copiados: nada é gravado
+  // nesta sessão, para não sobrescrever a única cópia que existe.
+  let readOnly = false
+
   return {
     getItem(name) {
       const raw = storage.getItem(name)
@@ -108,18 +116,20 @@ function createPlayersStorage({
       } catch (error) {
         // Preserva os dados ilegíveis antes de recomeçar, para não perdê-los
         const backupKey = `${name}-backup-${Date.now()}`
-        let saved: string | null = backupKey
         try {
           storage.setItem(backupKey, raw)
         } catch {
-          saved = null
+          readOnly = true
+          onCorruptData?.(null, error)
+          return null
         }
         storage.removeItem(name)
-        onCorruptData?.(saved, error)
+        onCorruptData?.(backupKey, error)
         return null
       }
     },
     setItem(name, value) {
+      if (readOnly) return
       storage.setItem(
         name,
         serializer.serialize(Object.values(value.state.players))

@@ -244,9 +244,8 @@ export function PlayersPanel() {
           <DialogHeader>
             <DialogTitle>Limpar todos os jogadores?</DialogTitle>
             <DialogDescription>
-              Esta ação removerá permanentemente todos os{' '}
-              {players.length} jogadores cadastrados. Não é
-              possível desfazer.
+              Esta ação removerá permanentemente todos os {players.length}{' '}
+              jogadores cadastrados. Não é possível desfazer.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

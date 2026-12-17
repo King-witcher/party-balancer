@@ -18,7 +18,7 @@ export const appStore = createAppStore({
       alert(
         backupKey
           ? `Falha ao carregar os jogadores salvos. Começando com uma lista vazia. Os dados antigos foram preservados no localStorage, na chave "${backupKey}".`
-          : 'Falha ao carregar os jogadores salvos. Começando com uma lista vazia.'
+          : 'Falha ao carregar os jogadores salvos, e não foi possível fazer uma cópia deles. Para não perdê-los, as alterações desta sessão não serão salvas.'
       )
     },
   },
