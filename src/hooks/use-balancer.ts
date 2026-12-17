@@ -15,6 +15,32 @@ export function useMatchBalancer() {
   const [blue, setBlue] = useState<Team>([null, null, null, null, null])
   const [red, setRed] = useState<Team>([null, null, null, null, null])
 
+  // Quando jogadores são excluídos, importados ou a base é limpa, os slots
+  // podem apontar para nomes que não existem mais. Ajusta o estado durante a
+  // renderização (antes de os filhos renderizarem) para que nenhum componente
+  // veja um nome órfão e quebre ao ler `playersMap[nome].score`.
+  const [syncedMap, setSyncedMap] = useState(playerStore.playersMap)
+  if (syncedMap !== playerStore.playersMap) {
+    const map = playerStore.playersMap
+    const clean = (team: Team) =>
+      team.some((p) => p !== null && !map[p])
+        ? (team.map((p) => (p !== null && map[p] ? p : null)) as Team)
+        : team
+    setSyncedMap(map)
+    setBlue(clean)
+    setRed(clean)
+  }
+
+  /** Mantém o jogador nos slots quando ele é renomeado. */
+  function renamePlayer(oldName: string, newName: string) {
+    const rename = (team: Team) =>
+      team.includes(oldName)
+        ? (team.map((p) => (p === oldName ? newName : p)) as Team)
+        : team
+    setBlue(rename)
+    setRed(rename)
+  }
+
   const isFull = useMemo(() => {
     return blue.every((p) => p !== null) && red.every((p) => p !== null)
   }, [blue, red])
@@ -42,12 +68,12 @@ export function useMatchBalancer() {
   function getDisparity(team1: Team, team2: Team) {
     const score1 = team1.reduce(
       (sum, player) =>
-        sum + (player ? playerStore.playersMap[player].score : 0),
+        sum + (player ? (playerStore.playersMap[player]?.score ?? 0) : 0),
       0
     )
     const score2 = team2.reduce(
       (sum, player) =>
-        sum + (player ? playerStore.playersMap[player].score : 0),
+        sum + (player ? (playerStore.playersMap[player]?.score ?? 0) : 0),
       0
     )
     return Math.abs(score1 - score2)
@@ -160,7 +186,7 @@ export function useMatchBalancer() {
   }
 
   function getTeamsText(): string {
-    return 'Blue:\n' + `${blue.join('\n')}\n` + '\nRed:\n' + `${red.join('\n')}`
+    return `Blue:\n${blue.join('\n')}\n\nRed:\n${red.join('\n')}`
   }
 
   return {
@@ -168,6 +194,7 @@ export function useMatchBalancer() {
     red,
     isFull,
     setPlayer,
+    renamePlayer,
     hardBalance,
     softBalance,
     shuffle,

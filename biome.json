@@ -1,4 +1,7 @@
 {
 	"$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
-	"extends": ["@giuseppelanna/biomejs-configs"]
+	"extends": ["@giuseppelanna/biomejs-configs"],
+	"files": {
+		"ignore": ["src/route-tree.gen.ts"]
+	}
 }

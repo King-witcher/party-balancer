@@ -10,6 +10,7 @@ export type DynamicKSystemConfig = {
   initialK: number
   kDecayFactor: number
   leastKValue: number
+  /** Jogadores com fator K até este valor são considerados calibrados. */
   kThreshold: number
 }
 
@@ -21,7 +22,7 @@ export class DynamicKSystem implements IRatingSystem<DynamicKRating> {
   }
 
   isCalibrated(rating: DynamicKRating): boolean {
-    return rating.kFactor < 70
+    return rating.kFactor <= this.config.kThreshold
   }
 
   getInitialRating(): DynamicKRating {

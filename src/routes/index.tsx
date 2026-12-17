@@ -19,8 +19,16 @@ const ioSerializer = new VersionedSerializer(
 )
 
 function RouteComponent() {
-  const { blue, red, isFull, setPlayer, hardBalance, softBalance, shuffle } =
-    useMatchBalancer()
+  const {
+    blue,
+    red,
+    isFull,
+    setPlayer,
+    renamePlayer,
+    hardBalance,
+    softBalance,
+    shuffle,
+  } = useMatchBalancer()
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
 
   const selectedPlayers = [...blue, ...red].filter((p) => p !== null)
@@ -71,6 +79,11 @@ function RouteComponent() {
       <div className="self-stretch shrink-0">
         <InspectorPanel
           selectedPlayerId={selectedPlayerId}
+          onPlayerRenamed={(oldName, newName) => {
+            renamePlayer(oldName, newName)
+            setSelectedPlayerId(newName)
+          }}
+          onPlayerDeleted={() => setSelectedPlayerId(null)}
           className="h-full"
         />
       </div>

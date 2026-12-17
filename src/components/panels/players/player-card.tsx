@@ -3,6 +3,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useRatingSystem } from '@/contexts/rating-system-context'
 import { PlayerRow } from '@/types/player'
 import { CircleCheck, CircleHelp } from 'lucide-react'
 import { ComponentProps } from 'react'
@@ -20,7 +21,11 @@ function getScoreColor(score: number): string {
 }
 
 export function PlayerCard({ player, ...rest }: Props) {
-  const imprecise = player.k > 90
+  const ratingSystem = useRatingSystem()
+  const imprecise = !ratingSystem.isCalibrated({
+    power: player.score,
+    kFactor: player.k,
+  })
 
   return (
     <div

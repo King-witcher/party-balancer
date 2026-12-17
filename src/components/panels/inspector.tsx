@@ -9,7 +9,10 @@ import { Label } from '../ui/label'
 import { Input } from '../ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Button } from '../ui/button'
-import { usePlayerStore } from '@/contexts/player-store/player-store-context'
+import {
+  findPlayerByName,
+  usePlayerStore,
+} from '@/contexts/player-store/player-store-context'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { Calendar } from '../ui/calendar'
 import { format } from 'date-fns'
@@ -17,21 +20,26 @@ import { PlayerRow } from '@/types/player'
 import { toast } from 'sonner'
 
 const playerSchema = z.object({
-  name: z.string().min(1, 'Name is required').trim(),
+  // trim antes do min: senão "   " passa na validação e vira um nome vazio
+  name: z.string().trim().min(1, 'Name is required'),
   score: z.coerce.number().min(0, 'Must be positive'),
   k: z.coerce.number().min(1, 'Must be at least 1'),
-  date: z.date().default(new Date()),
+  date: z.date(),
 })
 
 type PlayerFormData = z.output<typeof playerSchema>
 
 type Props = Omit<ComponentProps<'div'>, 'children'> & {
   selectedPlayerId: string | null
+  onPlayerRenamed?: (oldName: string, newName: string) => void
+  onPlayerDeleted?: (name: string) => void
 }
 
 export function InspectorPanel({
   className,
   selectedPlayerId,
+  onPlayerRenamed,
+  onPlayerDeleted,
   ...rest
 }: Props) {
   const playerStore = usePlayerStore()
@@ -39,17 +47,35 @@ export function InspectorPanel({
     ? playerStore.playersMap[selectedPlayerId]
     : null
 
-  function handleUpdate(data: PlayerRow) {
+  async function handleUpdate(data: PlayerRow) {
     if (selectedPlayerId === null) return
 
-    playerStore.update(selectedPlayerId, data)
+    const renamed = data.name !== selectedPlayerId
+    if (renamed) {
+      const conflict = findPlayerByName(playerStore.playersList, data.name)
+      if (conflict && conflict.name !== selectedPlayerId) {
+        toast.error(`O jogador "${conflict.name}" já existe.`)
+        return
+      }
+      // Precisa ser enfileirado junto (mesmo tick) com a atualização do store;
+      // se viesse depois de um await, os slots perderiam o jogador.
+      onPlayerRenamed?.(selectedPlayerId, data.name)
+    }
+
+    try {
+      await playerStore.update(selectedPlayerId, data)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+      return
+    }
     toast.success('Player updated successfully')
   }
 
-  function handleDelete(name: string) {
+  async function handleDelete(name: string) {
     if (selectedPlayerId === null) return
 
-    playerStore.delete(selectedPlayerId)
+    await playerStore.delete(selectedPlayerId)
+    onPlayerDeleted?.(selectedPlayerId)
     toast.success(`Player "${name}" deleted successfully`)
   }
 
@@ -203,6 +229,9 @@ function InspectorPanelInner({
               <PopoverContent className="w-auto p-0">
                 <Calendar
                   mode="single"
+                  // sem required, clicar no dia selecionado o desmarca e
+                  // format(undefined) quebra a renderização
+                  required
                   selected={field.value}
                   onSelect={field.onChange}
                 />

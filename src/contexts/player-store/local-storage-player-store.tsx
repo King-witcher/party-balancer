@@ -1,7 +1,7 @@
 import { ISerializer } from '@/lib/serialization'
 import { PlayerRow } from '@/types/player'
 import { ReactNode, useEffect, useMemo, useState } from 'react'
-import { PlayerStoreContext } from './player-store-context'
+import { findPlayerByName, PlayerStoreContext } from './player-store-context'
 import z from 'zod'
 
 export type PlayersMap = Record<string, PlayerRow>
@@ -27,8 +27,8 @@ export function LocalStoragePlayerStoreProvider({
   serializer,
 }: Props) {
   const [playersMap, setPlayersMap] = useState<PlayersMap>(() => {
+    const stored = localStorage.getItem(PLAYERS_KEY)
     try {
-      const stored = localStorage.getItem(PLAYERS_KEY)
       const parsed = stored ? serializer.deserialize(stored) : []
       const validated = schema.parse(parsed)
       return Object.fromEntries(
@@ -36,10 +36,15 @@ export function LocalStoragePlayerStoreProvider({
       )
     } catch (e) {
       console.error(e)
-      alert(
-        'Failed to load players from localStorage. Starting with an empty list.'
-      )
+      // Preserva os dados ilegíveis antes de recomeçar, para não perdê-los.
+      const backupKey = `${PLAYERS_KEY}-backup-${Date.now()}`
+      if (stored) localStorage.setItem(backupKey, stored)
       localStorage.removeItem(PLAYERS_KEY)
+      alert(
+        stored
+          ? `Falha ao carregar os jogadores salvos. Começando com uma lista vazia. Os dados antigos foram preservados no localStorage, na chave "${backupKey}".`
+          : 'Falha ao carregar os jogadores salvos. Começando com uma lista vazia.'
+      )
       return {}
     }
   })
@@ -50,13 +55,13 @@ export function LocalStoragePlayerStoreProvider({
     function syncToLocalStorage() {
       localStorage.setItem(PLAYERS_KEY, serializer.serialize(playersList))
     },
-    [playersList]
+    [playersList, serializer]
   )
 
   async function create(row: PlayerRow) {
-    if (playersMap[row.name]) {
-      console.log(`Player with name "${row.name}" already exists.`)
-      return
+    const existing = findPlayerByName(playersList, row.name)
+    if (existing) {
+      throw new Error(`O jogador "${existing.name}" já existe.`)
     }
 
     setPlayersMap((prev) => ({
@@ -71,17 +76,22 @@ export function LocalStoragePlayerStoreProvider({
         ...prev,
         [name]: newData,
       }))
+      return
     }
 
-    if (name !== newData.name) {
-      setPlayersMap((prev) => {
-        const { [name]: _, ...withoutOld } = prev
-        return {
-          ...withoutOld,
-          [newData.name]: newData,
-        }
-      })
+    // Renomear para o nome de outro jogador apagaria os dados dele.
+    const conflict = findPlayerByName(playersList, newData.name)
+    if (conflict && conflict.name !== name) {
+      throw new Error(`O jogador "${conflict.name}" já existe.`)
     }
+
+    setPlayersMap((prev) => {
+      const { [name]: _, ...withoutOld } = prev
+      return {
+        ...withoutOld,
+        [newData.name]: newData,
+      }
+    })
   }
 
   async function deletePlayer(name: string) {

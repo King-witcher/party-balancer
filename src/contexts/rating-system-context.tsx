@@ -11,7 +11,8 @@ export const RatingSystemContext = createContext<IRatingSystem<DynamicKRating>>(
     initialPower: 1500,
     kDecayFactor: 0.11,
     leastKValue: 40,
-    kThreshold: 45,
+    // Mantém o comportamento que a interface já tinha (impreciso se K > 90)
+    kThreshold: 90,
   })
 )
 

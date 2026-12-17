@@ -59,9 +59,11 @@ async function importFile(ext: string): Promise<string> {
       resolve(text)
     }
 
-    input.onabort = () => {
-      reject(new Error('File selection aborted'))
-    }
+    // Fechar o seletor sem escolher arquivo dispara "cancel", não "abort";
+    // sem isso a importação ficaria pendente para sempre.
+    input.addEventListener('cancel', () => {
+      reject(new Error('Nenhum arquivo selecionado'))
+    })
 
     document.body.appendChild(input)
     input.click()
@@ -98,13 +100,13 @@ export function PlayersPanel({
     async mutationFn(serializer: ISerializer<PlayerRow[]>) {
       const file = await importFile('.json')
       const importedPlayers = serializer.deserialize(file)
-      playerStore.import(importedPlayers)
+      await playerStore.import(importedPlayers)
     },
     onSuccess: () => {
       toast.success('Jogadores importados com sucesso!', { closeButton: true })
     },
-    onError: (error: string) => {
-      toast.error(`Falha ao importar jogadores: ${error}`, {
+    onError: (error: Error) => {
+      toast.error(`Falha ao importar jogadores: ${error.message}`, {
         closeButton: true,
       })
     },
@@ -115,23 +117,33 @@ export function PlayersPanel({
     downloadFile('players.json', data)
   }
 
-  function handleAddPlayer() {
-    if (!search.trim()) return
+  async function handleAddPlayer() {
+    const name = search.trim()
+    if (!name) return
 
     const initialRating = ratingSystem.getInitialRating()
-    playerStore.create({
-      name: search.trim(),
-      score: initialRating.power,
-      k: initialRating.kFactor,
-      date: new Date(),
-    })
-    toast.success(`Jogador "${search.trim()}" adicionado!`, {
+    try {
+      await playerStore.create({
+        name,
+        score: initialRating.power,
+        k: initialRating.kFactor,
+        date: new Date(),
+      })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error), {
+        closeButton: true,
+      })
+      return
+    }
+    toast.success(`Jogador "${name}" adicionado!`, {
       closeButton: true,
     })
     setSearch('')
   }
 
   function normalize() {
+    if (playerStore.playersList.length === 0) return
+
     const averageScore =
       playerStore.playersList.reduce((sum, p) => sum + p.score, 0) /
       playerStore.playersList.length
@@ -157,15 +169,24 @@ export function PlayersPanel({
     toast.success('Todos os jogadores foram removidos.', { closeButton: true })
   }
 
-  function copyRanking() {
-    const unsorted = playerStore.playersList
-    const sorted = unsorted.sort((a, b) => b.score - a.score)
+  async function copyRanking() {
+    // Copia antes de ordenar: .sort() muta o array memoizado do store.
+    const sorted = [...playerStore.playersList].sort(
+      (a, b) => b.score - a.score
+    )
     const lines = sorted.map(
       (current, index) =>
-        `#${index + 1}: ${current.name} - ${Math.round(current.score)}${current.k > 90 ? ' (?)' : ''}`
+        `#${index + 1}: ${current.name} - ${Math.round(current.score)}${ratingSystem.isCalibrated({ power: current.score, kFactor: current.k }) ? '' : ' (?)'}`
     )
     const text = lines.join('\n')
-    navigator.clipboard.writeText(text)
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      toast.error('Não foi possível copiar para a área de transferência.', {
+        closeButton: true,
+      })
+      return
+    }
     toast.success('Rankings copiados!', { closeButton: true })
   }
 
@@ -222,6 +243,7 @@ export function PlayersPanel({
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
+                disabled={playerStore.playersList.length === 0}
                 onClick={normalize}
               >
                 <Scale size={14} />

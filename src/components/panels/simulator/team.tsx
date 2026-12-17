@@ -1,8 +1,12 @@
 import { Combobox } from '@/components/ui/combobox'
-import { usePlayerStore } from '@/contexts/player-store/player-store-context'
+import {
+  findPlayerByName,
+  usePlayerStore,
+} from '@/contexts/player-store/player-store-context'
 import { useRatingSystem } from '@/contexts/rating-system-context'
 import { Team } from '@/hooks/use-balancer'
 import { useMemo } from 'react'
+import { toast } from 'sonner'
 
 function getScoreColor(score: number): string {
   if (score > 1700) return 'text-red-500'
@@ -36,7 +40,7 @@ export function SimulatorTeam({
 
   const initialRating = useMemo(() => {
     return ratingSystem.getInitialRating()
-  }, [])
+  }, [ratingSystem])
 
   function getDropHandler(
     currentPlayer: string | null,
@@ -100,12 +104,29 @@ export function SimulatorTeam({
               }))}
               value={playerName || ''}
               onCreateOption={(name) => {
-                playerStore.create({
-                  name,
-                  score: initialRating.power,
-                  k: initialRating.kFactor,
-                  date: new Date(),
-                })
+                // A lista de opções exclui quem já está escalado, então o nome
+                // digitado pode já existir (inclusive com outra capitalização).
+                const existing = findPlayerByName(playerStore.playersList, name)
+                if (existing) {
+                  if (
+                    existing.name !== playerName &&
+                    selectedPlayers.includes(existing.name)
+                  ) {
+                    toast.error(`"${existing.name}" já está escalado.`)
+                    return
+                  }
+                  setPlayer(team, index, existing.name)
+                  return
+                }
+
+                playerStore
+                  .create({
+                    name,
+                    score: initialRating.power,
+                    k: initialRating.kFactor,
+                    date: new Date(),
+                  })
+                  .catch((error: Error) => toast.error(error.message))
                 setPlayer(team, index, name)
               }}
               buttonProps={{

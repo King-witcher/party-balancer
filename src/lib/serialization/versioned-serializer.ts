@@ -38,6 +38,10 @@ const v3schema = z.object({
 const EPOCH = new Date(2026, 2, 1)
 const ONE_DAY = 24 * 60 * 60 * 1000
 
+function roundTo2(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
 // type SerializedV1 = z.infer<typeof v1Schema>
 type SerializedV3 = z.infer<typeof v3schema>
 
@@ -87,8 +91,10 @@ export class VersionedSerializer implements ISerializer<PlayerRow[]> {
   serialize(data: PlayerRow[]): string {
     const rows = data.map((p): SerializedV3['d'][number] => [
       p.name,
-      Math.round(p.score),
-      Math.round(p.k),
+      // Duas casas decimais: arredondar para inteiro a cada gravação fazia o
+      // K travar em ~44 (o decaimento fica < 0,5 e é desfeito no arredondamento).
+      roundTo2(p.score),
+      roundTo2(p.k),
       this.toTimestamp(p.date),
     ])
 

@@ -14,6 +14,9 @@ export function useComputeResult() {
         .filter((id) => id !== null)
         .map((id): DynamicKRating => {
           const player = playerStore.playersMap[id]
+          if (!player) {
+            throw new Error(`Jogador "${id}" não encontrado.`)
+          }
           return {
             power: player.score,
             kFactor: player.k,

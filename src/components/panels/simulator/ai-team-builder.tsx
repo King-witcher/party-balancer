@@ -183,15 +183,22 @@ export function AiTeamBuilder({ setPlayer }: Props) {
     const initial = ratingSystem.getInitialRating()
 
     const allPlayers = [...preview.blue, ...preview.red]
-    for (const player of allPlayers) {
-      if (player.isNew) {
-        await playerStore.create({
-          name: player.resolvedName,
-          score: initial.power,
-          k: initial.kFactor,
-          date: new Date(),
-        })
+    try {
+      for (const player of allPlayers) {
+        if (player.isNew) {
+          await playerStore.create({
+            name: player.resolvedName,
+            score: initial.power,
+            k: initial.kFactor,
+            date: new Date(),
+          })
+        }
       }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error), {
+        closeButton: true,
+      })
+      return
     }
 
     preview.blue.forEach((p, i) => setPlayer('blue', i, p.resolvedName))

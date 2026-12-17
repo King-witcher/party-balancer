@@ -9,6 +9,7 @@ import { DynamicKRating } from '@/lib/rating-system/dynamic-k-elo-system'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { useComputeResult } from '@/hooks/use-ranks-computer'
 import { PopoverClose } from '@radix-ui/react-popover'
+import { toast } from 'sonner'
 
 interface Props {
   blue: Team
@@ -33,33 +34,31 @@ export function BalancePanel({
   const computeResult = useComputeResult()
 
   function handleComputeResult(winner: 'blue' | 'red') {
-    if (winner === 'blue') {
-      computeResult(blue, red)
-    } else {
-      computeResult(red, blue)
-    }
+    const promise =
+      winner === 'blue' ? computeResult(blue, red) : computeResult(red, blue)
+    promise.catch((error: unknown) => {
+      toast.error(
+        `Falha ao computar resultado: ${error instanceof Error ? error.message : String(error)}`,
+        { closeButton: true }
+      )
+    })
   }
 
   const selectedPlayers = [...blue, ...red].filter((p) => p !== null)
 
   const blueOdds = useMemo(() => {
-    if (blue.some((p) => p === null) || red.some((p) => p === null)) {
-      return null
+    const toRatings = (team: Team): DynamicKRating[] | null => {
+      const ratings: DynamicKRating[] = []
+      for (const id of team) {
+        const player = id === null ? undefined : playerStore.playersMap[id]
+        if (!player) return null
+        ratings.push({ power: player.score, kFactor: player.k })
+      }
+      return ratings
     }
-    const blueRanks = blue.map((id): DynamicKRating => {
-      const player = playerStore.playersMap[id!]
-      return {
-        power: player.score,
-        kFactor: player.k,
-      }
-    })
-    const redRanks = red.map((id): DynamicKRating => {
-      const player = playerStore.playersMap[id!]
-      return {
-        power: player.score,
-        kFactor: player.k,
-      }
-    })
+    const blueRanks = toRatings(blue)
+    const redRanks = toRatings(red)
+    if (!blueRanks || !redRanks) return null
     return ratingSystem.expectedTeams(blueRanks, redRanks)
   }, [blue, red, ratingSystem, playerStore.playersMap])
 
